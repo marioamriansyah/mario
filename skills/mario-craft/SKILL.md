@@ -30,13 +30,12 @@ Adapt the component to the product:
 - Keep the project's typography and spacing rhythm.
 - Strip dead demo chrome and wire real application state.
 
-### Unseen details compound
-Users rarely articulate *why* an interface feels expensive. They feel the aggregate of small decisions done right:
-- Buttons respond immediately on press (`scale(0.97)` in `160ms`).
-- Popovers scale from their trigger (`transform-origin`), never dead center (modals stay centered).
-- Numbers in KPIs, clocks, and Dot widgets use `font-variant-numeric: tabular-nums` so digits never jitter.
-- Multiple SVG icons and dots use `React.useId()` so gradient and mask `id`s never silently break.
-- Offscreen WebGL and Canvas loops pause automatically so the laptop stays cool and silent.
+### Unseen details compound (Mario's Apple Fluid Signature)
+Mario's Apple Fluid Edition distills four signature craft pillars learned from auditing and evolving all 403 components:
+- **Critically-damped & gentle-momentum physics:** Never use rubbery cartoon overshoots (`cubic-bezier` `y > 1.3`). Default UI settles cleanly (`damping 1.0`, `cubic-bezier(0.32, 0.72, 0, 1)` or `cubic-bezier(0.23, 1, 0.32, 1)`); physical momentum gestures carry subtle settle (`cubic-bezier(0.22, 1.12, 0.36, 1)`).
+- **Cupertino & Titanium surface elevation:** Never use flat dead grays (`#141414`, `#f2f2f2`). Dark surfaces layer across `#0c0c0f` → `#141417` → `#1c1c1e` → `#242428`; light surfaces layer across `#fbfbfd` → `#f5f5f7` → `#f2f2f7` → `#e5e5ea`, with `backdrop-filter: blur(...) saturate(180%)` vibrancy and top-lit hairline specular edges.
+- **Optical typography & tabular precision:** Prioritize `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text"` with `font-optical-sizing: auto`, negative tracking (`-0.02em` to `-0.04em`) on large display headings, and `font-variant-numeric: tabular-nums` on every counter, timer, and Dot Room complication.
+- **Zero-latency directness & triple accessibility:** Respond on pointer-down (`scale(0.97)` in `100–160ms`), anchor popovers to their trigger (`transform-origin`), scope SVG `<defs>` with `React.useId()`, pause offscreen WebGL/Canvas loops, and honor `prefers-reduced-motion`, `prefers-reduced-transparency`, and `prefers-contrast: more`.
 
 ## Accessing the Library (CLI First)
 

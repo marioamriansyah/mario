@@ -350,18 +350,18 @@ function stripLeadingComments(src) {
 // ---------------------------------------------------------------------------
 
 const ICON_PALETTE = [
-  { id: "blue", name: "Blue", stroke: ["#1d3765", "#74bdff"], fill: ["#060f22", "#2f5a82"] },
-  { id: "pink", name: "Pink", stroke: ["#621f52", "#f596e4"], fill: ["#140914", "#6a2c68"] },
-  { id: "violet", name: "Violet", stroke: ["#3e1c6a", "#c48cff"], fill: ["#120822", "#583080"] },
-  { id: "teal", name: "Teal", stroke: ["#1b5358", "#6ff4fb"], fill: ["#041a19", "#2e7a7d"] },
-  { id: "lime", name: "Lime", stroke: ["#4a5510", "#ecff57"], fill: ["#0c0e05", "#4a5618"] },
-  { id: "peach", name: "Peach", stroke: ["#623123", "#ffc6a6"], fill: ["#1a0b08", "#6e4032"] },
-  { id: "green", name: "Green", stroke: ["#095636", "#43ffb4"], fill: ["#01150c", "#0d7a47"] },
-  { id: "indigo", name: "Indigo", stroke: ["#2a2c70", "#a0a3ff"], fill: ["#0a0a24", "#40439c"] },
-  { id: "royal", name: "Royal", stroke: ["#153978", "#62a8ff"], fill: ["#030f28", "#174692"] },
-  { id: "orange", name: "Orange", stroke: ["#6e2410", "#ff8a5a"], fill: ["#1c0802", "#8a3412"] },
-  { id: "cyan", name: "Cyan", stroke: ["#094b55", "#4fe0ee"], fill: ["#021e22", "#107a86"] },
-  { id: "magenta", name: "Magenta", stroke: ["#621556", "#ff94f2"], fill: ["#1c061a", "#921e83"] },
+  { id: "blue", name: "Cupertino Blue", stroke: ["#0c356a", "#47a8ff"], fill: ["#061124", "#155799"] },
+  { id: "pink", name: "Apple Rose", stroke: ["#661c38", "#ff699b"], fill: ["#180710", "#7c254b"] },
+  { id: "violet", name: "System Purple", stroke: ["#3d1e6d", "#c77dff"], fill: ["#110820", "#582c8e"] },
+  { id: "teal", name: "Aqua Teal", stroke: ["#0f4e56", "#64d2ff"], fill: ["#04181b", "#1e6e7a"] },
+  { id: "lime", name: "Spring Mint", stroke: ["#24542a", "#63e6be"], fill: ["#061409", "#1f683a"] },
+  { id: "peach", name: "Warm Amber", stroke: ["#633219", "#ffb87a"], fill: ["#190b05", "#743e22"] },
+  { id: "green", name: "Apple Green", stroke: ["#0c542d", "#32d74b"], fill: ["#03150b", "#117538"] },
+  { id: "indigo", name: "System Indigo", stroke: ["#28276e", "#9d9bff"], fill: ["#090922", "#3e3c9e"] },
+  { id: "royal", name: "Sapphire", stroke: ["#133675", "#5ac8fa"], fill: ["#040f26", "#184794"] },
+  { id: "orange", name: "Solar Orange", stroke: ["#6b2b0a", "#ff9f0a"], fill: ["#1a0902", "#883a0e"] },
+  { id: "cyan", name: "Ice Cyan", stroke: ["#0a4958", "#5de6ff"], fill: ["#021c22", "#117285"] },
+  { id: "magenta", name: "Vibrant Magenta", stroke: ["#5e1650", "#ff7eb6"], fill: ["#190616", "#871f72"] },
 ];
 
 const DEFAULT_BASE = "#5d5b63";
@@ -427,9 +427,9 @@ function escXml(s) {
 
 function renderIconSvg(icon, opts = {}) {
   const size = opts.size ?? 24;
-  const sw = Number(opts.strokeWidth ?? 1.4);
+  const sw = Number(opts.strokeWidth ?? 1.45);
   const fillAmt = Math.max(0, Math.min(1, Number(opts.fill ?? 0.6)));
-  const glow = Math.max(0, Math.min(1, Number(opts.glow ?? 0.15)));
+  const glow = Math.max(0, Math.min(1, Number(opts.glow ?? 0.1)));
   const glass = Boolean(opts.glass);
   const caps = opts.caps === "square" ? "square" : "round";
   const join = caps === "square" ? "miter" : "round";
@@ -823,6 +823,12 @@ async function cmdCopy(positionals, flags) {
     /const __jsx = \(type, props\) => React\.createElement\(type, props\);/,
     `const __jsx = (type, props, key) => {\n  if (!props) return React.createElement(type, key !== undefined ? { key } : null);\n  const { children, ...rest } = props;\n  if (key !== undefined) rest.key = key;\n  return Array.isArray(children)\n    ? React.createElement(type, rest, ...children)\n    : children !== undefined\n    ? React.createElement(type, rest, children)\n    : React.createElement(type, rest);\n};`
   );
+
+  // Remove any existing named export added during library evolution before emitting clean exports
+  src = src.replace(/\nexport const [A-Za-z0-9_$]+ = [A-Za-z0-9_$]+;\nexport default [A-Za-z0-9_$]+;\s*$/, (_, ) => {
+    const m = src.match(/\nexport const [A-Za-z0-9_$]+ = ([A-Za-z0-9_$]+);\nexport default [A-Za-z0-9_$]+;\s*$/);
+    return m ? `\nexport default ${m[1]};\n` : _;
+  });
 
   const exportMatch = src.match(/export default ([A-Za-z0-9_$]+);\s*$/);
   if (exportMatch) {
