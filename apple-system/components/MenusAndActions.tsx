@@ -123,8 +123,8 @@ export function SegmentedControl<T extends string = string>({
         style={{
           width: pill.width,
           transform: `translateX(${pill.left}px)`,
-          background: glass ? "var(--as-glass-active-pill)" : "var(--as-knob-idle-bg)",
-          boxShadow: glass ? "none" : "var(--as-knob-idle-shadow)",
+          background: glass ? "var(--as-glass-active-pill)" : "var(--as-segment-active-bg)",
+          boxShadow: glass ? "none" : "var(--as-segment-active-shadow)",
           transition: ready
             ? "transform 240ms var(--as-ease-fluid), width 240ms var(--as-ease-fluid)"
             : "none",
