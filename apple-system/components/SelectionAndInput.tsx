@@ -324,7 +324,7 @@ export interface ColorWellProps {
 
 export function ColorWell({ activeTintId, onSelect }: ColorWellProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="System Accent Color">
+    <div className="grid w-fit grid-cols-5 gap-2" role="radiogroup" aria-label="System Accent Color">
       {APPLE_SYSTEM_TINTS.map((t) => {
         const active = t.id === activeTintId;
         return (
