@@ -66,23 +66,6 @@ function resolveLocalLibRoot() {
   return null;
 }
 
-function resolveAppleLibRoot() {
-  const candidates = [
-    process.env.APPLE_SYSTEM_LIBRARY_PATH,
-    "D:\\Code Project\\M Library\\apple-system\\library",
-    path.resolve(__dirname, "..", "apple-system"),
-  ].filter(Boolean);
-
-  for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, "_catalog.json"))) {
-      return dir;
-    }
-  }
-  console.error("Error: Apple System library folder not found.");
-  console.error("Expected _catalog.json in $APPLE_SYSTEM_LIBRARY_PATH, D:\\Code Project\\M Library\\apple-system\\library, or <mario-root>/apple-system.");
-  process.exit(1);
-}
-
 function resolveMode(forceRemote = false) {
   const localRoot = forceRemote ? null : resolveLocalLibRoot();
   if (localRoot) return { mode: "local", localRoot };
@@ -1072,149 +1055,7 @@ Library Commands (add --remote to force registry, --no-cache to bypass cache):
   icons [query] [--cat <id>]             Search 144 multi-layer gradient icons
   icon-svg <name> [options]              Render an icon to SVG or React JSX (auto useId scoping)
   dots [query] [--cat <name>]            Search 116 circular dot micro-widgets
-  dot-svg <kind> [--theme dark|light] [--jsx] [--out file]
-
-Apple System HIG Library Commands (clean TypeScript + Liquid Glass tokens):
-  apple-list [--section <id>] [--json]   List all 19 Apple HIG modules across 6 categories
-  apple-info <slug> [--json]             Inspect HIG rule, exportName, sourceFile, and JSX usage
-  apple-copy <slug|--all|--tokens> <destDir> [--use-client]
-                                         Copy Apple System CSS tokens and clean .tsx modules`);
-}
-
-function loadAppleCatalog() {
-  const root = resolveAppleLibRoot();
-  const catalog = JSON.parse(fs.readFileSync(path.join(root, "_catalog.json"), "utf8"));
-  return { root, catalog };
-}
-
-function cmdAppleList(flags) {
-  const { root, catalog } = loadAppleCatalog();
-  let items = catalog.components || [];
-  if (flags.section) {
-    const sec = String(flags.section).toLowerCase();
-    items = items.filter((c) => c.section.toLowerCase() === sec);
-  }
-  if (flags.json) {
-    console.log(JSON.stringify({ root, count: items.length, components: items }, null, 2));
-    return;
-  }
-  console.log(`Apple System Library (${items.length} HIG modules) — source: ${root}\n`);
-  console.log("| Slug | Export | HIG Category | File | HIG Rule |");
-  console.log("| :--- | :--- | :--- | :--- | :--- |");
-  for (const c of items) {
-    console.log(`| \`${c.slug}\` | \`${c.exportName}\` | ${c.sectionTitle} (\`${c.section}\`) | \`${c.sourceFile}\` | ${c.higRule} |`);
-  }
-}
-
-function cmdAppleInfo(positionals, flags) {
-  const slug = positionals[0];
-  if (!slug) {
-    console.error("Usage: node mario-lib.mjs apple-info <slug> [--json]");
-    process.exit(1);
-  }
-  const { root, catalog } = loadAppleCatalog();
-  const item = (catalog.components || []).find(
-    (c) => c.slug === slug || c.exportName.toLowerCase() === slug.toLowerCase()
-  );
-  if (!item) {
-    console.error(`Apple System module "${slug}" not found. Run: node mario-lib.mjs apple-list`);
-    process.exit(1);
-  }
-  const sourcePath = path.join(root, "components", item.sourceFile);
-  const tokensPath = path.join(root, "tokens", "apple-system.css");
-  if (flags.json) {
-    console.log(JSON.stringify({ ...item, sourcePath, tokensPath }, null, 2));
-    return;
-  }
-  console.log(`# ${item.name} (\`${item.slug}\`)`);
-  console.log(`- Export: \`${item.exportName}\` from \`components/${item.sourceFile}\``);
-  console.log(`- Section: ${item.sectionTitle} (\`${item.section}\`)`);
-  console.log(`- Summary: ${item.blurb}`);
-  console.log(`- Apple HIG Rule: ${item.higRule}`);
-  console.log(`- Tokens File: ${tokensPath}`);
-  console.log(`- Source File: ${sourcePath}\n`);
-  console.log("## Usage\n```tsx");
-  console.log(item.usage);
-  console.log("```");
-}
-
-function writeAppleFile(srcFile, destFile, useClient = false) {
-  let content = fs.readFileSync(srcFile, "utf8");
-  if (useClient && (destFile.endsWith(".tsx") || destFile.endsWith(".ts")) && !content.startsWith('"use client"')) {
-    content = `"use client";\n\n${content}`;
-  }
-  fs.mkdirSync(path.dirname(destFile), { recursive: true });
-  fs.writeFileSync(destFile, content, "utf8");
-}
-
-function cmdAppleCopy(positionals, flags) {
-  const { root, catalog } = loadAppleCatalog();
-  const useClient = Boolean(flags["use-client"]);
-
-  if (flags.tokens) {
-    const destArg = positionals[0] || (typeof flags.tokens === "string" ? flags.tokens : null);
-    if (!destArg) {
-      console.error("Usage: node mario-lib.mjs apple-copy --tokens <destDirOrFile>");
-      process.exit(1);
-    }
-    const resolved = path.resolve(destArg);
-    const outCss = resolved.endsWith(".css") ? resolved : path.join(resolved, "apple-system.css");
-    writeAppleFile(path.join(root, "tokens", "apple-system.css"), outCss, false);
-    console.log(`Copied Apple System CSS tokens -> ${outCss}`);
-    return;
-  }
-
-  if (flags.all) {
-    const destArg = positionals[0] || (typeof flags.all === "string" ? flags.all : null);
-    if (!destArg) {
-      console.error("Usage: node mario-lib.mjs apple-copy --all <destDir> [--use-client]");
-      process.exit(1);
-    }
-    const destDir = path.resolve(destArg);
-    const compDir = path.join(root, "components");
-    const copied = [];
-    for (const file of fs.readdirSync(compDir)) {
-      if (file.endsWith(".tsx") || file.endsWith(".ts")) {
-        const out = path.join(destDir, file);
-        writeAppleFile(path.join(compDir, file), out, useClient);
-        copied.push(file);
-      }
-    }
-    const outCss = path.join(destDir, "apple-system.css");
-    writeAppleFile(path.join(root, "tokens", "apple-system.css"), outCss, false);
-    console.log(`Copied full Apple System kit (${copied.length} TypeScript modules + apple-system.css) -> ${destDir}`);
-    return;
-  }
-
-  const [slug, destArg] = positionals;
-  if (!slug || !destArg) {
-    console.error("Usage: node mario-lib.mjs apple-copy <slug> <destDir> [--use-client]");
-    console.error("   or: node mario-lib.mjs apple-copy --all <destDir> [--use-client]");
-    console.error("   or: node mario-lib.mjs apple-copy --tokens <destDir>");
-    process.exit(1);
-  }
-
-  const item = (catalog.components || []).find(
-    (c) => c.slug === slug || c.exportName.toLowerCase() === slug.toLowerCase()
-  );
-  if (!item) {
-    console.error(`Apple System module "${slug}" not found. Run: node mario-lib.mjs apple-list`);
-    process.exit(1);
-  }
-
-  const destDir = path.resolve(destArg);
-  const filesToCopy = new Set(["AppleIcon.tsx", item.sourceFile]);
-  if (item.sourceFile !== "LiquidGlass.tsx") {
-    const srcText = fs.readFileSync(path.join(root, "components", item.sourceFile), "utf8");
-    if (srcText.includes("./LiquidGlass")) {
-      filesToCopy.add("LiquidGlass.tsx");
-    }
-  }
-
-  for (const f of filesToCopy) {
-    writeAppleFile(path.join(root, "components", f), path.join(destDir, f), useClient);
-  }
-  console.log(`Copied Apple System "${item.slug}" (${[...filesToCopy].join(", ")}) -> ${destDir}`);
+  dot-svg <kind> [--theme dark|light] [--jsx] [--out file]`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1263,15 +1104,6 @@ switch (cmd) {
     break;
   case "dot-svg":
     await cmdDotSvg(positionals, flags);
-    break;
-  case "apple-list":
-    cmdAppleList(flags);
-    break;
-  case "apple-info":
-    cmdAppleInfo(positionals, flags);
-    break;
-  case "apple-copy":
-    cmdAppleCopy(positionals, flags);
     break;
   default:
     printHelp();

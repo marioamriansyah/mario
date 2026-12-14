@@ -1,8 +1,8 @@
 {
   "name": "mario",
   "displayName": "Mario",
-  "version": "1.1.0",
-  "description": "Opinionated design-engineering skills powered by the Mario Component Library (403 components, 144 icons, 116 dot widgets) plus the Apple System HIG Library (Liquid Glass, semantic Light/Dark tokens, and clean TypeScript Apple HIG components).",
+  "version": "1.2.0",
+  "description": "Opinionated design-engineering skills powered by the Mario Component Library (403 components, 144 icons, 116 dot widgets) plus /mario-apple for pure Apple HIG & iOS 27 Liquid Glass craft from scratch.",
   "logo": "assets/logo.png",
   "author": {
     "name": "Mario",
@@ -11,8 +11,8 @@
   "homepage": "https://github.com/marioamriansyah/mario",
   "repository": "https://github.com/marioamriansyah/mario",
   "suggestedPrompts": [
-    "Buatkan aplikasi web bergaya Apple HIG & Liquid Glass memakai library Apple System",
+    "Buatkan dashboard atau aplikasi web bergaya Apple Design & iOS 27 Liquid Glass dengan /mario-apple",
     "Rework tampilan halaman ini memakai komponen pilihan dari Mario Component Library",
-    "Buatkan 3 versi prototype hero interaktif dengan Mario switcher supaya saya bisa bandingkan live"
+    "Buatkan 3 versi prototype interaktif dengan Mario switcher supaya saya bisa bandingkan live"
   ]
 }
