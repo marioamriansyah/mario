@@ -1,24 +1,55 @@
 #!/usr/bin/env node
 /**
  * mario-lib.mjs — Zero-dependency CLI for the Mario Component Library
- * Indexes 403 interactive React/WebGL/Canvas/SVG/CSS components,
- * 144 multi-layer gradient icons, and 116 circular dot micro-widgets.
+ * Supports both local library folders and API-key-protected remote Mario Registry
+ * with automatic ETag disk caching (~/.mario/cache).
  *
- * Library lookup order:
+ * Local lookup order:
  *   1. $MARIO_LIBRARY_PATH
  *   2. <mario-root>/library
  *   3. D:\Code Project\M Library\mario-library
  *   4. D:\Code Project\M Library\library
  *   5. D:\Code Project\M Library\M-studios-library
+ *
+ * Remote registry config:
+ *   - Env: MARIO_REGISTRY_URL + MARIO_API_KEY
+ *   - Or saved via: node mario-lib.mjs login --url <url> --key <mrk_...>
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MARIO_HOME = path.join(os.homedir(), ".mario");
+const CONFIG_FILE = path.join(MARIO_HOME, "config.json");
+const CACHE_DIR = path.join(MARIO_HOME, "cache");
+const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes before ETag revalidation
 
-function resolveLibRoot() {
+// ---------------------------------------------------------------------------
+// Config & source resolution
+// ---------------------------------------------------------------------------
+
+function readSavedConfig() {
+  try {
+    if (fs.existsSync(CONFIG_FILE)) {
+      return JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
+    }
+  } catch {
+    // ignore corrupt config
+  }
+  return {};
+}
+
+function getRemoteConfig() {
+  const saved = readSavedConfig();
+  const url = (process.env.MARIO_REGISTRY_URL || saved.registryUrl || "").replace(/\/+$/, "");
+  const apiKey = process.env.MARIO_API_KEY || saved.apiKey || "";
+  return { url, apiKey };
+}
+
+function resolveLocalLibRoot() {
   const candidates = [
     process.env.MARIO_LIBRARY_PATH,
     path.resolve(__dirname, "..", "library"),
@@ -32,27 +63,151 @@ function resolveLibRoot() {
       return dir;
     }
   }
-  console.error("Error: Mario component library directory not found.");
-  console.error("Set MARIO_LIBRARY_PATH to the directory containing _catalog.json.");
+  return null;
+}
+
+function resolveMode(forceRemote = false) {
+  const localRoot = forceRemote ? null : resolveLocalLibRoot();
+  if (localRoot) return { mode: "local", localRoot };
+
+  const remote = getRemoteConfig();
+  if (remote.url && remote.apiKey) {
+    return { mode: "remote", ...remote };
+  }
+
+  console.error("Error: Mario Component Library is not configured yet.");
+  console.error("Connect to a Mario Registry with your API key:");
+  console.error("  node mario-lib.mjs login --url https://mario-registry.<subdomain>.workers.dev --key mrk_...");
+  console.error("Or set MARIO_REGISTRY_URL + MARIO_API_KEY, or MARIO_LIBRARY_PATH for a local folder.");
   process.exit(1);
 }
 
-const LIB_ROOT = resolveLibRoot();
-
 // ---------------------------------------------------------------------------
-// Data loaders
+// Remote fetch + ETag disk cache
 // ---------------------------------------------------------------------------
 
-function loadCatalog() {
-  return JSON.parse(fs.readFileSync(path.join(LIB_ROOT, "_catalog.json"), "utf8"));
+async function fetchRemoteResource(source, apiPath, cacheRelPath, noCache = false) {
+  const cacheFile = path.join(CACHE_DIR, cacheRelPath);
+  const metaFile = `${cacheFile}.cache.json`;
+
+  let cachedMeta = null;
+  if (!noCache && fs.existsSync(cacheFile) && fs.existsSync(metaFile)) {
+    try {
+      cachedMeta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
+      if (Date.now() - cachedMeta.fetchedAt < CACHE_TTL_MS) {
+        return { text: fs.readFileSync(cacheFile, "utf8"), filePath: cacheFile };
+      }
+    } catch {
+      cachedMeta = null;
+    }
+  }
+
+  const headers = {
+    Authorization: `Bearer ${source.apiKey}`,
+  };
+  if (!noCache && cachedMeta?.etag) {
+    headers["If-None-Match"] = cachedMeta.etag;
+  }
+
+  let res;
+  try {
+    res = await fetch(`${source.url}${apiPath}`, { headers });
+  } catch (err) {
+    // Offline fallback if cached copy exists
+    if (fs.existsSync(cacheFile)) {
+      return { text: fs.readFileSync(cacheFile, "utf8"), filePath: cacheFile };
+    }
+    console.error(`Network error fetching ${apiPath}: ${err.message}`);
+    process.exit(1);
+  }
+
+  if (res.status === 304 && fs.existsSync(cacheFile)) {
+    fs.writeFileSync(
+      metaFile,
+      JSON.stringify({ etag: cachedMeta?.etag || res.headers.get("etag"), fetchedAt: Date.now() }),
+      "utf8"
+    );
+    return { text: fs.readFileSync(cacheFile, "utf8"), filePath: cacheFile };
+  }
+
+  if (res.status === 401) {
+    console.error("Error 401: Invalid or revoked MARIO_API_KEY. Run `node mario-lib.mjs login --url ... --key ...`.");
+    process.exit(1);
+  }
+
+  if (!res.ok) {
+    console.error(`Error ${res.status} fetching ${apiPath}`);
+    process.exit(1);
+  }
+
+  const text = await res.text();
+  fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+  fs.writeFileSync(cacheFile, text, "utf8");
+  fs.writeFileSync(
+    metaFile,
+    JSON.stringify({ etag: res.headers.get("etag"), fetchedAt: Date.now() }),
+    "utf8"
+  );
+  return { text, filePath: cacheFile };
 }
 
-function loadIcons() {
-  return JSON.parse(fs.readFileSync(path.join(LIB_ROOT, "_rooms", "icons.json"), "utf8"));
+// ---------------------------------------------------------------------------
+// Unified data loaders (local or remote)
+// ---------------------------------------------------------------------------
+
+async function loadCatalog(source, noCache = false) {
+  if (source.mode === "local") {
+    return JSON.parse(fs.readFileSync(path.join(source.localRoot, "_catalog.json"), "utf8"));
+  }
+  const { text } = await fetchRemoteResource(source, "/v1/catalog", "_catalog.json", noCache);
+  return JSON.parse(text);
 }
 
-function loadDots() {
-  return JSON.parse(fs.readFileSync(path.join(LIB_ROOT, "_rooms", "dots.json"), "utf8"));
+async function loadIcons(source, noCache = false) {
+  if (source.mode === "local") {
+    return JSON.parse(fs.readFileSync(path.join(source.localRoot, "_rooms", "icons.json"), "utf8"));
+  }
+  const { text } = await fetchRemoteResource(source, "/v1/rooms/icons", "_rooms/icons.json", noCache);
+  return JSON.parse(text);
+}
+
+async function loadDots(source, noCache = false) {
+  if (source.mode === "local") {
+    return JSON.parse(fs.readFileSync(path.join(source.localRoot, "_rooms", "dots.json"), "utf8"));
+  }
+  const { text } = await fetchRemoteResource(source, "/v1/rooms/dots", "_rooms/dots.json", noCache);
+  return JSON.parse(text);
+}
+
+async function loadComponentMeta(source, slug, noCache = false) {
+  if (source.mode === "local") {
+    const p = path.join(source.localRoot, slug, `${slug}.meta.json`);
+    return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null;
+  }
+  try {
+    const { text } = await fetchRemoteResource(
+      source,
+      `/v1/components/${encodeURIComponent(slug)}/meta`,
+      `${slug}/${slug}.meta.json`,
+      noCache
+    );
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+async function loadComponentSource(source, slug, noCache = false) {
+  if (source.mode === "local") {
+    const filePath = path.join(source.localRoot, slug, `${slug}.component.js`);
+    return { text: fs.readFileSync(filePath, "utf8"), filePath };
+  }
+  return fetchRemoteResource(
+    source,
+    `/v1/components/${encodeURIComponent(slug)}`,
+    `${slug}/${slug}.component.js`,
+    noCache
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -137,10 +292,6 @@ function svgToJsx(svg) {
   return out;
 }
 
-/**
- * Scope every static id="..." and url(#...) inside JSX SVG to React.useId()
- * so multiple copies of the same icon or dot never collide on one page.
- */
 function scopeSvgIdsWithUseId(jsxSvg) {
   const ids = new Set();
   for (const m of jsxSvg.matchAll(/\bid="([^"]+)"/g)) {
@@ -151,7 +302,6 @@ function scopeSvgIdsWithUseId(jsxSvg) {
     out = out.replaceAll(`id="${id}"`, `id={\`\${uid}-${id}\`}`);
     out = out.replaceAll(`url(#${id})`, `url(#\${uid}-${id})`);
   }
-  // Convert attribute strings containing ${uid} into JSX template expressions
   out = out.replace(/([a-zA-Z-]+)="([^"]*\$\{uid\}[^"]*)"/g, (_, attr, val) => `${attr}={\`${val}\`}`);
   return out;
 }
@@ -377,13 +527,90 @@ function renderIconSvg(icon, opts = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Commands
+// Auth & cache commands
 // ---------------------------------------------------------------------------
 
-function cmdStats() {
-  const catalog = loadCatalog();
-  const icons = loadIcons();
-  const dots = loadDots();
+async function cmdLogin(flags) {
+  const url = String(flags.url || process.env.MARIO_REGISTRY_URL || "").replace(/\/+$/, "");
+  const apiKey = String(flags.key || process.env.MARIO_API_KEY || "").trim();
+
+  if (!url || !apiKey) {
+    console.error("Usage: node mario-lib.mjs login --url https://mario-registry.<you>.workers.dev --key mrk_...");
+    process.exit(1);
+  }
+
+  const res = await fetch(`${url}/v1/whoami`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    console.error(`Login failed (${res.status}): ${data.error || "Invalid registry URL or API key"}`);
+    process.exit(1);
+  }
+
+  fs.mkdirSync(MARIO_HOME, { recursive: true });
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify({ registryUrl: url, apiKey }, null, 2), {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  console.log(`Logged in to Mario Registry (${url})`);
+  console.log(`Key ID: ${data.id} | Label: ${data.label}`);
+  console.log(`Saved credentials to ${CONFIG_FILE}`);
+}
+
+function cmdLogout() {
+  if (fs.existsSync(CONFIG_FILE)) {
+    fs.unlinkSync(CONFIG_FILE);
+    console.log(`Removed saved credentials at ${CONFIG_FILE}`);
+  } else {
+    console.log("Not logged in (no saved config found).");
+  }
+}
+
+async function cmdWhoami(flags) {
+  const localRoot = flags.remote ? null : resolveLocalLibRoot();
+  if (localRoot) {
+    console.log(`Mode: local (${localRoot})`);
+    return;
+  }
+  const remote = getRemoteConfig();
+  if (!remote.url || !remote.apiKey) {
+    console.log("Mode: unconfigured (run `node mario-lib.mjs login --url ... --key ...`)");
+    return;
+  }
+  const res = await fetch(`${remote.url}/v1/whoami`, {
+    headers: { Authorization: `Bearer ${remote.apiKey}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    console.error(`Mode: remote (${remote.url}) — Auth FAILED (${res.status}): ${data.error || ""}`);
+    process.exit(1);
+  }
+  console.log(`Mode: remote (${remote.url})`);
+  console.log(`Key ID: ${data.id} | Label: ${data.label}`);
+}
+
+function cmdCacheClear() {
+  if (fs.existsSync(CACHE_DIR)) {
+    fs.rmSync(CACHE_DIR, { recursive: true, force: true });
+    console.log(`Cleared Mario cache at ${CACHE_DIR}`);
+  } else {
+    console.log("Cache is already empty.");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Library commands
+// ---------------------------------------------------------------------------
+
+async function cmdStats(flags) {
+  const source = resolveMode(Boolean(flags.remote));
+  const noCache = Boolean(flags["no-cache"]);
+  const [catalog, icons, dots] = await Promise.all([
+    loadCatalog(source, noCache),
+    loadIcons(source, noCache),
+    loadDots(source, noCache),
+  ]);
 
   const cats = {};
   const techs = {};
@@ -399,7 +626,7 @@ function cmdStats() {
     if (c.interactive) interactive++;
   }
 
-  console.log(`Mario Component Library`);
+  console.log(`Mario Component Library (${source.mode})`);
   console.log(`Components: ${catalog.length} (${interactive} interactive)`);
   console.log(`Icons:      ${icons.count} (${icons.categories.map((c) => c.id).join(", ")})`);
   console.log(`Dots:       ${dots.count} (${dots.categories.join(", ")})`);
@@ -410,8 +637,9 @@ function cmdStats() {
   console.log(`Icon presets: ${ICON_PALETTE.map((p) => p.id).join(", ")}`);
 }
 
-function cmdSearch(positionals, flags) {
-  const catalog = loadCatalog();
+async function cmdSearch(positionals, flags) {
+  const source = resolveMode(Boolean(flags.remote));
+  const catalog = await loadCatalog(source, Boolean(flags["no-cache"]));
   const query = positionals.join(" ").trim().toLowerCase();
   const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
   const limit = Number(flags.limit || 25);
@@ -484,7 +712,7 @@ function cmdSearch(positionals, flags) {
   }
 }
 
-function cmdRooms(positionals) {
+async function cmdRooms(positionals, flags) {
   const room = (positionals[0] || "").toLowerCase();
   if (!room || !["main", "island", "sakura"].includes(room)) {
     console.log("Mario Rooms:");
@@ -495,27 +723,30 @@ function cmdRooms(positionals) {
     console.log("- dots   (116 widgets)    — Use: node mario-lib.mjs dots [query]");
     return;
   }
-  cmdSearch([], { room, limit: 60 });
+  await cmdSearch([], { ...flags, room, limit: 60 });
 }
 
-function cmdInfo(positionals, flags) {
+async function cmdInfo(positionals, flags) {
   const slug = positionals[0];
   if (!slug) {
     console.error("Usage: node mario-lib.mjs info <slug>");
     process.exit(1);
   }
-  const catalog = loadCatalog();
+  const source = resolveMode(Boolean(flags.remote));
+  const noCache = Boolean(flags["no-cache"]);
+  const catalog = await loadCatalog(source, noCache);
   const entry = catalog.find((c) => c.slug === slug);
   if (!entry) {
     console.error(`Component "${slug}" not found. Try: node mario-lib.mjs search ${slug}`);
     process.exit(1);
   }
-  const compPath = path.join(LIB_ROOT, slug, `${slug}.component.js`);
-  const metaPath = path.join(LIB_ROOT, slug, `${slug}.meta.json`);
-  const meta = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, "utf8")) : null;
+  const [meta, comp] = await Promise.all([
+    loadComponentMeta(source, slug, noCache),
+    loadComponentSource(source, slug, noCache),
+  ]);
 
   if (flags.json) {
-    console.log(JSON.stringify({ ...entry, compPath, meta }, null, 2));
+    console.log(JSON.stringify({ ...entry, compPath: comp.filePath, meta }, null, 2));
     return;
   }
 
@@ -527,7 +758,7 @@ function cmdInfo(positionals, flags) {
   console.log(`- **Colors:** ${(entry.colors || []).join(", ") || "-"}`);
   console.log(`- **Blurb:** ${entry.blurb}`);
   console.log(`- **Usage:** \`${entry.usage}\``);
-  console.log(`- **Source file:** \`${compPath}\` (${meta ? `${meta.componentBytes} bytes, selfContained=${meta.selfContained}` : "exists"})`);
+  console.log(`- **Source file:** \`${comp.filePath}\` (${meta ? `${meta.componentBytes} bytes, selfContained=${meta.selfContained}` : `${comp.text.length} bytes`})`);
   if (meta?.freeIdentifiers?.length) {
     console.log(`- **Browser globals used:** ${meta.freeIdentifiers.join(", ")}`);
   }
@@ -542,32 +773,32 @@ function cmdInfo(positionals, flags) {
   }
 }
 
-function cmdCopy(positionals, flags) {
+async function cmdCopy(positionals, flags) {
   const [slug, destPath] = positionals;
   if (!slug || !destPath) {
     console.error("Usage: node mario-lib.mjs copy <slug> <destPath> [--use-client] [--ts] [--name ExportName]");
     process.exit(1);
   }
-  const catalog = loadCatalog();
+  const source = resolveMode(Boolean(flags.remote));
+  const noCache = Boolean(flags["no-cache"]);
+  const catalog = await loadCatalog(source, noCache);
   const entry = catalog.find((c) => c.slug === slug);
   if (!entry) {
     console.error(`Component "${slug}" not found.`);
     process.exit(1);
   }
-  const srcPath = path.join(LIB_ROOT, slug, `${slug}.component.js`);
-  let src = stripLeadingComments(fs.readFileSync(srcPath, "utf8"));
+  const comp = await loadComponentSource(source, slug, noCache);
+  let src = stripLeadingComments(comp.text);
 
   const exportName = flags.name || entry.exportName || toPascalCase(slug);
   const isTs = Boolean(flags.ts) || /\.tsx?$/i.test(destPath);
   const useClient = Boolean(flags["use-client"]);
 
-  // Preserve 3rd-arg React key to prevent list-key warnings
   src = src.replace(
     /const __jsx = \(type, props\) => React\.createElement\(type, props\);/,
     `const __jsx = (type, props, key) => (key !== undefined ? React.createElement(type, { ...props, key }) : React.createElement(type, props));`
   );
 
-  // Clean named + default export
   const exportMatch = src.match(/export default ([A-Za-z0-9_$]+);\s*$/);
   if (exportMatch) {
     const ident = exportMatch[1];
@@ -593,8 +824,9 @@ function cmdCopy(positionals, flags) {
   console.log(`Example:     ${entry.usage}`);
 }
 
-function cmdIcons(positionals, flags) {
-  const data = loadIcons();
+async function cmdIcons(positionals, flags) {
+  const source = resolveMode(Boolean(flags.remote));
+  const data = await loadIcons(source, Boolean(flags["no-cache"]));
   const query = positionals.join(" ").trim().toLowerCase();
   const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
   const catFilter = flags.cat ? String(flags.cat).toLowerCase() : null;
@@ -618,13 +850,14 @@ function cmdIcons(positionals, flags) {
   }
 }
 
-function cmdIconSvg(positionals, flags) {
+async function cmdIconSvg(positionals, flags) {
   const name = positionals[0];
   if (!name) {
     console.error("Usage: node mario-lib.mjs icon-svg <name> [--preset blue|violet|...] [--mode spectrum|single|accent] [--stroke #hex] [--fill-color #hex] [--size 24] [--sw 1.4] [--fill 0.6] [--glow 0.15] [--glass] [--jsx] [--out file]");
     process.exit(1);
   }
-  const data = loadIcons();
+  const source = resolveMode(Boolean(flags.remote));
+  const data = await loadIcons(source, Boolean(flags["no-cache"]));
   const ic = data.icons.find((x) => x.name === name);
   if (!ic) {
     console.error(`Icon "${name}" not found. Try: node mario-lib.mjs icons ${name}`);
@@ -679,8 +912,9 @@ function cmdIconSvg(positionals, flags) {
   }
 }
 
-function cmdDots(positionals, flags) {
-  const data = loadDots();
+async function cmdDots(positionals, flags) {
+  const source = resolveMode(Boolean(flags.remote));
+  const data = await loadDots(source, Boolean(flags["no-cache"]));
   const query = positionals.join(" ").trim().toLowerCase();
   const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
   const catFilter = flags.cat ? String(flags.cat).toLowerCase() : null;
@@ -703,13 +937,14 @@ function cmdDots(positionals, flags) {
   }
 }
 
-function cmdDotSvg(positionals, flags) {
+async function cmdDotSvg(positionals, flags) {
   const kind = positionals[0];
   if (!kind) {
     console.error("Usage: node mario-lib.mjs dot-svg <kind> [--theme dark|light] [--jsx] [--out file]");
     process.exit(1);
   }
-  const data = loadDots();
+  const source = resolveMode(Boolean(flags.remote));
+  const data = await loadDots(source, Boolean(flags["no-cache"]));
   const dot = data.dots.find((d) => d.kind === kind || d.code.toLowerCase() === kind.toLowerCase());
   if (!dot) {
     console.error(`Dot "${kind}" not found. Try: node mario-lib.mjs dots ${kind}`);
@@ -757,7 +992,13 @@ function cmdDotSvg(positionals, flags) {
 function printHelp() {
   console.log(`mario-lib.mjs — Mario Component Library CLI
 
-Commands:
+Auth & Cache Commands (for Remote Registry mode):
+  login --url <url> --key <mrk_...>      Verify API key and save credentials to ~/.mario/config.json
+  whoami [--remote]                      Show active mode (local vs remote) and key identity
+  logout                                 Remove saved remote credentials
+  cache-clear                            Clear local disk cache (~/.mario/cache)
+
+Library Commands (add --remote to force registry, --no-cache to bypass cache):
   stats                                  Show library counts, categories, topics, rooms, and icon presets
   search [query] [options]               Search 403 UI components
       --cat <name>                       Category (Loaders, Navigation, Buttons, Cards, Backgrounds, Text, AI, Island, Effects)
@@ -776,13 +1017,8 @@ Commands:
       --name <ExportName>                Override exported component name
   icons [query] [--cat <id>]             Search 144 multi-layer gradient icons
   icon-svg <name> [options]              Render an icon to SVG or React JSX (auto useId scoping)
-      --preset <id>                      blue|pink|violet|teal|lime|peach|green|indigo|royal|orange|cyan|magenta|spectrum
-      --mode <spectrum|single|accent>    Coloring mode
-      --stroke <#hex> --fill-color <#hex> Custom hex palette
-      --size <px> --sw <num> --fill <0-1> --glow <0-1> --glass --jsx --out <file>
   dots [query] [--cat <name>]            Search 116 circular dot micro-widgets
-  dot-svg <kind> [--theme dark|light] [--jsx] [--out <file>]
-                                         Export a dot micro-widget as SVG or React JSX (auto useId scoping)`);
+  dot-svg <kind> [--theme dark|light] [--jsx] [--out file]`);
 }
 
 // ---------------------------------------------------------------------------
@@ -793,32 +1029,44 @@ const [cmd, ...rest] = process.argv.slice(2);
 const { positionals, flags } = parseArgs(rest);
 
 switch (cmd) {
+  case "login":
+    await cmdLogin(flags);
+    break;
+  case "logout":
+    cmdLogout();
+    break;
+  case "whoami":
+    await cmdWhoami(flags);
+    break;
+  case "cache-clear":
+    cmdCacheClear();
+    break;
   case "stats":
-    cmdStats();
+    await cmdStats(flags);
     break;
   case "search":
-    cmdSearch(positionals, flags);
+    await cmdSearch(positionals, flags);
     break;
   case "rooms":
-    cmdRooms(positionals);
+    await cmdRooms(positionals, flags);
     break;
   case "info":
-    cmdInfo(positionals, flags);
+    await cmdInfo(positionals, flags);
     break;
   case "copy":
-    cmdCopy(positionals, flags);
+    await cmdCopy(positionals, flags);
     break;
   case "icons":
-    cmdIcons(positionals, flags);
+    await cmdIcons(positionals, flags);
     break;
   case "icon-svg":
-    cmdIconSvg(positionals, flags);
+    await cmdIconSvg(positionals, flags);
     break;
   case "dots":
-    cmdDots(positionals, flags);
+    await cmdDots(positionals, flags);
     break;
   case "dot-svg":
-    cmdDotSvg(positionals, flags);
+    await cmdDotSvg(positionals, flags);
     break;
   default:
     printHelp();

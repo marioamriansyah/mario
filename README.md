@@ -32,8 +32,16 @@ npx skills@latest add marioamriansyah/mario
 /plugin install mario@mario-skills
 ```
 
-### Library Path Configuration
-`bin/mario-lib.mjs` auto-detects the component library directory in this order:
+### Library Access (API Key or Local Folder)
+
+**Remote API-Key Registry (recommended for other machines / invited users):**
+```bash
+node bin/mario-lib.mjs login --url https://mario-registry.<subdomain>.workers.dev --key mrk_...
+```
+Credentials are saved to `~/.mario/config.json` (mode `0600`) and fetched assets are cached locally with ETag revalidation in `~/.mario/cache/`. You can also set `MARIO_REGISTRY_URL` and `MARIO_API_KEY` as environment variables.
+
+**Local Folder Mode (zero network latency):**
+`bin/mario-lib.mjs` auto-detects a local component library in this order before falling back to the remote registry:
 1. `$MARIO_LIBRARY_PATH`
 2. `./library` inside the plugin root
 3. `D:\Code Project\M Library\mario-library`
