@@ -821,7 +821,7 @@ async function cmdCopy(positionals, flags) {
 
   src = src.replace(
     /const __jsx = \(type, props\) => React\.createElement\(type, props\);/,
-    `const __jsx = (type, props, key) => (key !== undefined ? React.createElement(type, { ...props, key }) : React.createElement(type, props));`
+    `const __jsx = (type, props, key) => {\n  if (!props) return React.createElement(type, key !== undefined ? { key } : null);\n  const { children, ...rest } = props;\n  if (key !== undefined) rest.key = key;\n  return Array.isArray(children)\n    ? React.createElement(type, rest, ...children)\n    : children !== undefined\n    ? React.createElement(type, rest, children)\n    : React.createElement(type, rest);\n};`
   );
 
   const exportMatch = src.match(/export default ([A-Za-z0-9_$]+);\s*$/);
