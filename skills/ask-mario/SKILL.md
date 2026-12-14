@@ -23,7 +23,8 @@ A **flow** is a path through Mario's skills. Most UI work travels one **main flo
 1. **Not sure which direction feels right?** Detour through **`/mario-prototype`**. It builds 3 genuinely different live directions using distinct Mario library components behind a fixed glass switcher (`1–N`, `←/→`, `R`), then promotes the winner into real code and cleans up.
 2. **Pick the exact piece.** Run **`/mario-pick`** to match a UI role ("hero background", "AI prompt bar", "nav pill", "health metric strip", "settings icon") to **one** verified fit from Mario's 403 components, 144 icons, or 116 circular dots via `mario-lib.mjs`.
 3. **Build & adapt it cleanly.**
-   - **`/mario-build`** for any component from the 403-component library: chooses drop-in scaffold vs. bespoke rewrite, fixes React keys/`"use client"`/types, maps project tokens, enforces `prefers-reduced-motion`, and guards GPU budgets.
+   - **`/apple-system`** when building clean, authentic Apple Human Interface Guidelines (HIG) interfaces — Liquid Glass floating bars, semantic Light/Dark system colors, SF Dynamic Type, origin-anchored menus & popovers, rubber-band sheets, Dynamic Island, Control Center, widgets, and Icon Composer appearances (clean TypeScript + CSS tokens).
+   - **`/mario-build`** for any component from the 403-component WebGL/Canvas/SVG library: chooses drop-in scaffold vs. bespoke rewrite, fixes React keys/`"use client"`/types, maps project tokens, enforces `prefers-reduced-motion`, and guards GPU budgets.
    - **`/mario-rooms`** when building with Mario's themed rooms: **Icon Room** (144 layered gradient icons), **Dot Room** (116 circular micro-widgets), **Island Room** (39 live activity pills), or **Sakura Room** (13 Japanese editorial pieces).
 4. **Verify before calling it done.** Run **`/mario-review`** to audit the UI against Mario's 10 non-negotiable craft & GPU standards. Default to flagging; approval is earned.
 5. **Lock in your taste.** Run **`/mario-taste`** at the end of the session, before clearing context: it captures every visual, component, and palette correction you made and writes permanent rules with their *why* into `DESIGN.md`.
@@ -43,6 +44,7 @@ Run these when an app already exists and looks generic, cluttered, or janky:
 
 | You say | Reach for |
 | --- | --- |
+| "Build an Apple HIG / Liquid Glass interface using Apple System" | `/apple-system` |
 | "Rework this project using Mario components" | `/mario-rework` |
 | "Give me 3 different hero/card directions to compare live" | `/mario-prototype` |
 | "Which Mario component fits a pricing toggle / AI prompt / loader?" | `/mario-pick` |

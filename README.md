@@ -1,6 +1,6 @@
 # Mario — Skills for Bespoke Interfaces
 
-Opinionated design-engineering skills powered by the **Mario Component Library** — **403** interactive React/WebGL/Canvas/SVG/CSS components, **144** multi-layer gradient icons, and **116** circular dot micro-widgets.
+Opinionated design-engineering skills powered by the **Mario Component Library** (**403** interactive React/WebGL/Canvas/SVG/CSS components, **144** multi-layer gradient icons, **116** circular dot micro-widgets) and the **Apple System HIG Library** (Liquid Glass materials, semantic Light/Dark system colors, SF Dynamic Type, 40 SF-style symbols, and 27 clean TypeScript HIG components).
 
 ## Why Mario?
 
@@ -15,6 +15,7 @@ Mario gives your agent that exact taste, workflow, and zero-dependency library t
 - **403 React Components** — `WebGL` (146), `SVG` (143), `Canvas` (109), `CSS` (5) across 9 categories, 17 topics, and 3 themed rooms (`main`, `island`, `sakura`). Zero external runtime dependencies beyond React.
 - **144 Multi-Layer Gradient Icons** — 15 categories, 12 built-in color presets, accent mode, glass mode, custom hex palettes, and glow filters with automatic `React.useId()` scoping.
 - **116 Circular Dot Micro-Widgets** — 9 telemetry categories (`Health`, `Fitness`, `Weather`, `Time`, `Travel`, `Finance`, `Media`, `System`, `Home`) in `dark` and `light` themes.
+- **Apple System HIG Library (`apple-system`)** — Clean, unminified React + TypeScript modules and CSS tokens (`apple-system.css`) grounded in Apple's Human Interface Guidelines (`developer.apple.com/design/`): Liquid Glass & Stained Glass materials, 10 Apple system tints, SF Dynamic Type, 40 SF-style vector symbols, rubber-band sheets, origin-anchored menus & popovers, `0ms` Spotlight (`⌘K`), Dynamic Island, Control Center, widgets, and Icon Composer appearances.
 
 ## Install
 
@@ -54,6 +55,7 @@ Credentials are saved to `~/.mario/config.json` (mode `0600`) and fetched assets
 - **`ask-mario`** — Not sure which Mario skill or flow fits your situation? Describe what you're building and it recommends one skill or one short sequence from idea to shipped.
 
 ### Core Craft & Selection
+- **`apple-system`** — Builds authentic Apple Human Interface Guidelines (HIG) interfaces using the clean TypeScript **Apple System** library (`apple-list`, `apple-info`, `apple-copy`): Liquid Glass discipline, Light/Dark semantic tokens, SF Dynamic Type, rubber-band sheets, Dynamic Island, Control Center, and Icon Composer.
 - **`mario-craft`** — Mario's design-engineering philosophy for bespoke UIs: statement-piece hierarchy, GPU budgets, palette cohesion, motion restraint, and invisible craft details.
 - **`mario-pick`** — Opinionated picker across 403 components, 144 icons, and 116 dots. Identifies the UI role, searches via `mario-lib.mjs`, inspects props, and recommends one exact fit.
 - **`mario-build`** — Scaffolds or deeply adapts a Mario component into production code: fixes React keys, `"use client"`, TypeScript types, brand tokens, `prefers-reduced-motion`, and offscreen GPU pausing.
