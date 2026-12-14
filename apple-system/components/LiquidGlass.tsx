@@ -2,7 +2,7 @@ import * as React from "react";
 import { AppleIcon, type AppleSymbolName } from "./AppleIcon";
 
 export interface LiquidGlassSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: "regular" | "thick" | "stained";
+  variant?: "regular" | "thick" | "clear" | "stained";
   shape?: "capsule" | "rounded" | "panel";
   padding?: "none" | "sm" | "md" | "lg";
 }
@@ -33,6 +33,8 @@ export function LiquidGlassSurface({
       ? "as-stained-glass"
       : variant === "thick"
       ? "as-liquid-glass-thick"
+      : variant === "clear"
+      ? "as-liquid-glass-clear"
       : "as-liquid-glass";
 
   return (
@@ -105,7 +107,7 @@ export function InsetListRow({
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`flex min-h-[48px] w-full items-center gap-3.5 px-4 py-2.5 text-left ${
+      className={`flex min-h-[52px] w-full items-center gap-3.5 px-4 py-2.5 text-left ${
         onClick
           ? "as-pressable cursor-pointer hover:bg-[var(--as-fill-quaternary)] active:bg-[var(--as-fill-tertiary)]"
           : ""

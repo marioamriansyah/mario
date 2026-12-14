@@ -25,6 +25,7 @@ export function AppleSwitch({
       {label && (
         <span className="text-[15px] text-[var(--as-label-primary)]">{label}</span>
       )}
+      {/* Exact iOS 27 Wide Oval Toggle: 64x28 track + 39x24 capsule Liquid Glass knob */}
       <button
         type="button"
         role="switch"
@@ -35,21 +36,23 @@ export function AppleSwitch({
         onPointerUp={() => setPressed(false)}
         onPointerLeave={() => setPressed(false)}
         onClick={() => onChange(!checked)}
-        className="relative h-[31px] w-[51px] shrink-0 cursor-pointer rounded-full p-[2px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--as-tint)]"
+        className="relative flex h-[28px] w-[64px] shrink-0 cursor-pointer items-center rounded-full p-[2px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--as-tint)]"
         style={{
           background: checked ? "var(--as-green)" : "var(--as-fill-primary)",
         }}
       >
         <span
           aria-hidden="true"
-          className="block h-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.18),0_1px_1px_rgba(0,0,0,0.08)]"
+          className="block h-[24px] rounded-full"
           style={{
-            width: pressed ? 33 : 27,
-            transform: `translateX(${
-              checked ? (pressed ? 14 : 20) : 0
-            }px)`,
+            width: pressed ? 44 : 39,
+            transform: `translateX(${checked ? (pressed ? 16 : 21) : 0}px) scale(${pressed ? 1.12 : 1})`,
+            background: pressed ? "var(--as-knob-pressed-bg)" : "var(--as-knob-idle-bg)",
+            boxShadow: pressed ? "var(--as-knob-pressed-shadow)" : "var(--as-knob-idle-shadow)",
+            backdropFilter: pressed ? "saturate(180%) blur(8px)" : undefined,
+            WebkitBackdropFilter: pressed ? "saturate(180%) blur(8px)" : undefined,
             transition:
-              "transform 220ms var(--as-ease-fluid), width 160ms var(--as-ease-out)",
+              "transform 220ms var(--as-ease-fluid), width 160ms var(--as-ease-out), background-color 140ms ease, box-shadow 140ms ease",
           }}
         />
       </button>
@@ -98,16 +101,20 @@ export function AppleSlider({
             style={{ width: `${pct}%` }}
           />
         </div>
-        {/* Thumb with Liquid Glass swell on press */}
+        {/* Exact iOS 27 37x24 Horizontal Pill Liquid Glass Knob (swells into clear glass on drag) */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full transition-transform duration-150 ${
-            dragging
-              ? "as-liquid-glass h-[30px] w-[38px] scale-105"
-              : "h-[24px] w-[24px] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.22),0_0_0_0.5px_rgba(0,0,0,0.08)]"
-          }`}
+          className="pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full"
           style={{
-            left: `calc(${pct}% - ${dragging ? 19 : 12}px)`,
+            width: dragging ? 44 : 37,
+            height: dragging ? 28 : 24,
+            left: `calc(${pct}% - ${dragging ? 22 : 18.5}px)`,
+            background: dragging ? "var(--as-knob-pressed-bg)" : "var(--as-knob-idle-bg)",
+            boxShadow: dragging ? "var(--as-knob-pressed-shadow)" : "var(--as-knob-idle-shadow)",
+            backdropFilter: dragging ? "saturate(180%) blur(8px)" : undefined,
+            WebkitBackdropFilter: dragging ? "saturate(180%) blur(8px)" : undefined,
+            transition:
+              "width 150ms var(--as-ease-out), height 150ms var(--as-ease-out), background-color 140ms ease, box-shadow 140ms ease",
           }}
         />
         <input
@@ -159,7 +166,7 @@ export function Stepper({
           {label}: <strong className="as-tabular font-semibold">{value}</strong>
         </span>
       )}
-      <div className="inline-flex h-[34px] items-center overflow-hidden rounded-[10px] bg-[var(--as-fill-tertiary)]">
+      <div className="inline-flex h-[32px] items-center overflow-hidden rounded-full bg-[var(--as-fill-tertiary)]">
         <button
           type="button"
           aria-label="Decrease"

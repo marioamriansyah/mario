@@ -36,10 +36,10 @@ node "<path-to>/mario-lib.mjs" apple-copy --all src/components/apple --use-clien
 | --- | --- | --- |
 | **Tokens & Symbols** | `apple-system.css`, `AppleIcon.tsx` | Semantic Light/Dark variables, 10 Apple system tints (`blue`..`yellow`), Dynamic Type scale, `AppleIcon` (40 SF-style vector symbols in `regular`/`medium`/`semibold` weights) |
 | **Liquid Glass & Materials** | `LiquidGlass.tsx` | `LiquidGlassSurface` (`regular`, `thick`, `stained`, `clear`), `InsetGroupedList`, `InsetListRow` |
-| **Menus & Actions** | `MenusAndActions.tsx` | `AppleButton` (`filled`, `tinted`, `gray`, `plain`, `glass`, `stainedGlass`, `destructive`), `SegmentedControl` (measured sliding pill), `PullDownMenu`, `FloatingGlassToolbar` |
-| **Navigation & Search** | `NavigationAndSearch.tsx` | `FloatingTabBar` (Liquid Glass capsule + detached search orb), `SearchField` (clear + scope bar), `SpotlightPalette` (`⌘K`, `0ms` open/close), `LargeTitleNavPreview` (scroll-edge collapse) |
-| **Selection & Input** | `SelectionAndInput.tsx` | `AppleSwitch` (tactile thumb stretch), `AppleSlider` (thumb swells into Liquid Glass on drag), `Stepper`, `AppleTextField`, `TokenField`, `ColorWell` + `APPLE_SYSTEM_TINTS` |
-| **Presentation** | `Presentation.tsx` | `AppleSheet` (1:1 pointer drag + upward rubber-band + flick velocity dismiss), `AppleAlert`, `ApplePopover` (origin-anchored), `NotificationBanner` |
+| **Menus & Actions** | `MenusAndActions.tsx` | `AppleButton` (`50px` Large, `46px` Glass, `44px` Regular), `SegmentedControl` (glass selection pill), `PullDownMenu`, `FloatingGlassToolbar` (`44px` + optional `34px` Close orb), `EditMenu` |
+| **Navigation & Search** | `NavigationAndSearch.tsx` | `FloatingTabBar` (`62px` Liquid Glass capsule + `54px` Search orb that morphs into collapsed tab orb + Search pill), `PageControl`, `SearchField`, `SpotlightPalette` (`⌘K`, `0ms`), `LargeTitleNavPreview` (`Top Soft` / `Top Hard` Scroll Edge Effect) |
+| **Selection & Input** | `SelectionAndInput.tsx` | `AppleSwitch` (`64×28` wide oval track + `39×24` Liquid Glass capsule knob), `AppleSlider` (`37×24` horizontal pill glass knob), `Stepper` (`94×32` pill), `AppleTextField`, `TokenField`, `ColorWell` |
+| **Presentation** | `Presentation.tsx` | `AppleSheet` (1:1 drag + rubber-band + velocity flick), `AppleAlert` (`300px`, `34px` radius, `14px` padding, `48px` full-pill buttons), `AnchoredActionSheet` (`260px` floating glass menu anchored above trigger), `ApplePopover`, `NotificationBanner` |
 | **Status & System** | `StatusAndSystem.tsx` | `DynamicIsland` (`minimal` ↔ `compact` ↔ `expanded`), `ControlCenterModule` (2×2 quad + vertical glass sliders), `ActivityRingsWidget`, `WeatherWidget`, `ActivitySpinner`, `LinearProgressBar`, `IconComposerPreview` (`default` / `dark` / `clear` / `tinted`) |
 
 ## Non-Negotiable Apple HIG Rules
@@ -68,10 +68,11 @@ Follow these 7 rules on every screen built with **Apple System**. Violating any 
 - Every interactive control (`AppleButton`, `InsetListRow`, menu trigger, tab item, icon button) must maintain at least a **44×44pt** hit target (or `36px` minimum on dense desktop toolbars with generous padding).
 - Press feedback happens in `120ms` via `--as-ease-spring` (`scale(0.965)` on buttons, thumb widening on `AppleSwitch`, Liquid Glass thumb expansion on `AppleSlider`).
 
-### 5. Origin-Aware Menus & Direct-Manipulation Modality
-- **Popovers and Pull-Down Menus** emerge from the exact button that spawned them (`transform-origin` anchored to the trigger edge, `scale(0.92) → 1`), never from screen center.
-- **Sheets (`AppleSheet`)** track finger/pointer drag 1:1, apply logarithmic rubber-band resistance (`c = 0.55`) when pulled past the top rest point, and dismiss on downward flick velocity (`> 0.55 px/ms`) or drag threshold.
-- **Alerts (`AppleAlert`)** interrupt flow only for high-stakes decisions, keep 1–2 concise actions, and highlight destructive choices in `--as-red`.
+### 5. Origin-Aware Menus, iOS 27 Pill Alerts & Anchored Action Sheets
+- **Popovers and Pull-Down Menus** emerge from the exact button that spawned them (`transform-origin` anchored to the trigger edge, `scale(0.95) → 1`), never from screen center.
+- **iOS 27 Alerts (`AppleAlert`)** use `300px` width, `34px` corner radius, `14px` padding, and `48px`-tall full-pill action buttons (`rounded-full`) inside `Liquid Glass Regular - Large` (`blur(30px)` + `0 18px 46px` shadow) — NOT legacy hairline-divided grid buttons.
+- **iOS 27 Action Sheets (`AnchoredActionSheet`)** float as a `260px` rounded `26px` glass card anchored directly over their triggering button rather than spanning the full bottom edge.
+- **Sheets (`AppleSheet`)** track pointer drag 1:1, apply upward rubber-band resistance (`c = 0.55`), and dismiss on flick velocity (`> 0.25 px/ms`) or drag threshold.
 
 ### 6. Frequency Determines Animation (`0ms` Keyboard Rule)
 - High-frequency keyboard actions executed dozens of times a day — specifically **`SpotlightPalette` (`⌘K`)** — open and close in **`0ms` (instant)** with zero fade/scale lag. Save spring transitions for spatial mode shifts (`DynamicIsland`, `AppleSheet`, `SegmentedControl`).

@@ -13,6 +13,9 @@ export interface FloatingTabBarProps {
   activeId: string;
   onSelect: (id: string) => void;
   onSearchClick?: () => void;
+  /** iOS 27 morphing Search Selected state: collapses tab capsule to a 54px orb beside Search pill */
+  enableMorphSearch?: boolean;
+  onSearchChange?: (query: string) => void;
 }
 
 export function FloatingTabBar({
@@ -20,12 +23,95 @@ export function FloatingTabBar({
   activeId,
   onSelect,
   onSearchClick,
+  enableMorphSearch = true,
+  onSearchChange,
 }: FloatingTabBarProps) {
+  const [searchExpanded, setSearchExpanded] = React.useState(false);
+  const [searchValue, setSearchValue] = React.useState("");
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const activeItem = items.find((i) => i.id === activeId) || items[0];
+
+  React.useEffect(() => {
+    if (searchExpanded) {
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [searchExpanded]);
+
+  if (enableMorphSearch && searchExpanded) {
+    return (
+      <div className="flex w-full max-w-[392px] items-center gap-2.5">
+        {/* Collapsed 54x54 active tab orb (exact iOS 27 Search Selected pattern) */}
+        <button
+          type="button"
+          onClick={() => setSearchExpanded(false)}
+          aria-label={`Return to ${activeItem?.label ?? "tabs"}`}
+          title={`Back to ${activeItem?.label ?? "tabs"}`}
+          className="as-liquid-glass as-pressable flex h-[54px] w-[54px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--as-tint)]"
+        >
+          <AppleIcon name={activeItem?.icon ?? "sparkles"} size={20} />
+        </button>
+
+        {/* Expanded Liquid Glass Search pill */}
+        <div className="as-liquid-glass flex h-[54px] flex-1 items-center gap-2.5 rounded-full px-4">
+          <AppleIcon
+            name="magnifyingglass"
+            size={17}
+            className="shrink-0 text-[var(--as-label-glass-secondary)]"
+          />
+          <input
+            ref={inputRef}
+            type="text"
+            value={searchValue}
+            onChange={(e) => {
+              setSearchValue(e.target.value);
+              onSearchChange?.(e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSearchExpanded(false);
+            }}
+            placeholder="Search"
+            className="w-full bg-transparent text-[15px] text-[var(--as-label-glass-primary)] placeholder:text-[var(--as-label-glass-secondary)] focus:outline-none"
+          />
+          {searchValue && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchValue("");
+                onSearchChange?.("");
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear search"
+              className="as-pressable flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--as-fill-primary)] text-[var(--as-label-glass-primary)]"
+            >
+              <AppleIcon name="xmark" size={11} weight="semibold" />
+            </button>
+          )}
+        </div>
+
+        {/* Detached 44px Close orb */}
+        <button
+          type="button"
+          onClick={() => {
+            setSearchExpanded(false);
+            setSearchValue("");
+            onSearchChange?.("");
+          }}
+          aria-label="Close search"
+          className="as-liquid-glass as-pressable flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--as-label-glass-primary)]"
+        >
+          <AppleIcon name="xmark" size={16} weight="semibold" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="inline-flex items-center gap-2.5">
+      {/* iOS 27 Floating 62px Liquid Glass Tab Capsule with 54px inner active pill */}
       <nav
         aria-label="Primary Liquid Glass tabs"
-        className="as-liquid-glass inline-flex items-center gap-1 rounded-full p-1.5"
+        className="as-liquid-glass inline-flex h-[62px] items-center gap-1 rounded-full p-[4px]"
       >
         {items.map((item) => {
           const active = item.id === activeId;
@@ -35,16 +121,16 @@ export function FloatingTabBar({
               type="button"
               onClick={() => onSelect(item.id)}
               aria-current={active ? "page" : undefined}
-              className={`as-pressable relative flex h-[46px] min-w-[68px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-3.5 transition-colors ${
+              className={`as-pressable relative flex h-[54px] min-w-[74px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-3.5 transition-colors duration-150 ${
                 active
-                  ? "bg-[var(--as-tint-soft)] text-[var(--as-tint)]"
-                  : "text-[var(--as-label-secondary)] hover:text-[var(--as-label-primary)]"
+                  ? "bg-[var(--as-glass-active-pill)] text-[var(--as-tint)]"
+                  : "text-[var(--as-label-glass-secondary)] hover:text-[var(--as-label-glass-primary)]"
               }`}
             >
-              <AppleIcon name={item.icon} size={18} />
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <AppleIcon name={item.icon} size={19} />
+              <span className="text-[10px] font-medium tracking-[0.005em]">{item.label}</span>
               {typeof item.badge === "number" && item.badge > 0 && (
-                <span className="as-tabular absolute top-1 right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--as-red)] px-1 text-[10px] font-bold text-white">
+                <span className="as-tabular absolute top-1.5 right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--as-red)] px-1 text-[10px] font-bold text-white">
                   {item.badge}
                 </span>
               )}
@@ -53,12 +139,19 @@ export function FloatingTabBar({
         })}
       </nav>
 
-      {onSearchClick && (
+      {/* Detached 54x54 circular Search orb (Prominent Tab) */}
+      {(enableMorphSearch || onSearchClick) && (
         <button
           type="button"
-          onClick={onSearchClick}
+          onClick={() => {
+            if (enableMorphSearch) {
+              setSearchExpanded(true);
+            } else {
+              onSearchClick?.();
+            }
+          }}
           aria-label="Search"
-          className="as-liquid-glass as-pressable flex h-[54px] w-[54px] cursor-pointer items-center justify-center rounded-full text-[var(--as-label-primary)]"
+          className="as-liquid-glass as-pressable flex h-[54px] w-[54px] cursor-pointer items-center justify-center rounded-full text-[var(--as-label-glass-primary)]"
         >
           <AppleIcon name="magnifyingglass" size={20} />
         </button>
@@ -298,27 +391,39 @@ export function SpotlightPalette({
 export interface LargeTitleNavPreviewProps {
   title: string;
   trailingIcon?: AppleSymbolName;
+  edgeEffect?: "soft" | "hard";
   items: Array<{ title: string; subtitle: string; time: string }>;
 }
 
 export function LargeTitleNavPreview({
   title,
   trailingIcon = "plus",
+  edgeEffect = "soft",
   items,
 }: LargeTitleNavPreviewProps) {
   const [scrolled, setScrolled] = React.useState(false);
 
   return (
-    <div className="as-material-card relative h-[280px] w-full overflow-hidden rounded-[24px]">
-      {/* Translucent scroll-edge compact bar */}
+    <div className="as-material-card relative h-[288px] w-full overflow-hidden rounded-[22px]">
+      {/* iOS 27 Scroll Edge Effect mask (Top - Soft or Top - Hard) */}
       <div
-        className={`sticky top-0 z-20 flex h-[46px] items-center justify-between px-4 transition-[background-color,box-shadow] duration-200 ${
-          scrolled ? "as-liquid-glass" : "bg-transparent"
-        }`}
-      >
-        <span className="text-[14px] font-medium text-[var(--as-tint)]">‹ Back</span>
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-[72px] transition-opacity duration-200 ${
+          scrolled ? "opacity-100" : "opacity-0"
+        } ${edgeEffect === "hard" ? "as-scroll-edge-hard h-[54px]" : "as-scroll-edge-soft"}`}
+      />
+
+      {/* Floating Liquid Glass navigation controls */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[54px] items-center justify-between px-3.5">
+        <button
+          type="button"
+          className="as-liquid-glass as-pressable pointer-events-auto inline-flex h-[36px] cursor-pointer items-center gap-1 rounded-full px-3 text-[14px] font-medium text-[var(--as-label-glass-primary)]"
+        >
+          <span>‹</span>
+          <span>Back</span>
+        </button>
         <span
-          className={`text-[15px] font-semibold transition-opacity duration-200 ${
+          className={`text-[15px] font-semibold text-[var(--as-label-primary)] transition-opacity duration-200 ${
             scrolled ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -327,29 +432,29 @@ export function LargeTitleNavPreview({
         <button
           type="button"
           aria-label="Action"
-          className="as-pressable flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[var(--as-tint-soft)] text-[var(--as-tint)]"
+          className="as-liquid-glass as-pressable pointer-events-auto flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full text-[var(--as-label-glass-primary)]"
         >
-          <AppleIcon name={trailingIcon} size={15} />
+          <AppleIcon name={trailingIcon} size={16} />
         </button>
       </div>
 
-      {/* Scrollable body */}
+      {/* Scrollable body underneath floating chrome */}
       <div
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 28)}
-        className="h-[calc(100%-46px)] overflow-y-auto px-4 pb-6"
+        className="h-full overflow-y-auto px-4 pt-[58px] pb-6"
       >
         <h3
           className={`as-large-title pb-3 transition-opacity duration-150 ${
-            scrolled ? "opacity-25" : "opacity-100"
+            scrolled ? "opacity-20" : "opacity-100"
           }`}
         >
           {title}
         </h3>
-        <div className="divide-y divide-[var(--as-separator)] rounded-[16px] bg-[var(--as-fill-quaternary)]">
+        <div className="divide-y divide-[var(--as-separator)] rounded-[16px] bg-[var(--as-fill-quinary)] ring-1 ring-[var(--as-card-border)]">
           {items.map((row) => (
             <div
               key={row.title}
-              className="flex items-center justify-between px-3.5 py-2.5"
+              className="flex items-center justify-between px-3.5 py-3"
             >
               <div>
                 <div className="text-[14px] font-medium text-[var(--as-label-primary)]">
@@ -366,6 +471,41 @@ export function LargeTitleNavPreview({
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+export interface PageControlProps {
+  count: number;
+  activeIndex: number;
+  onChange: (index: number) => void;
+}
+
+export function PageControl({ count, activeIndex, onChange }: PageControlProps) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Page Control"
+      className="as-liquid-glass inline-flex h-[28px] items-center gap-2 rounded-full px-3"
+    >
+      {Array.from({ length: count }, (_, idx) => {
+        const active = idx === activeIndex;
+        return (
+          <button
+            key={idx}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-label={`Page ${idx + 1}`}
+            onClick={() => onChange(idx)}
+            className={`h-[7px] cursor-pointer rounded-full transition-[width,background-color] duration-200 ${
+              active
+                ? "w-[18px] bg-[var(--as-label-glass-primary)]"
+                : "w-[7px] bg-[var(--as-label-glass-secondary)] opacity-50 hover:opacity-80"
+            }`}
+          />
+        );
+      })}
     </div>
   );
 }

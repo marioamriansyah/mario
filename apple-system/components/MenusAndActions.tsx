@@ -28,10 +28,12 @@ export function AppleButton({
 }: AppleButtonProps) {
   const sizeClass =
     size === "sm"
-      ? "min-h-[32px] px-3.5 text-[13px] gap-1.5"
+      ? "min-h-[34px] px-3.5 text-[13px] gap-1.5"
       : size === "lg"
-      ? "min-h-[50px] px-6 text-[17px] gap-2.5"
-      : "min-h-[44px] px-5 text-[15px] gap-2"; // 44pt HIG minimum touch target
+      ? variant === "glass"
+        ? "min-h-[46px] px-5 text-[16px] gap-2"
+        : "min-h-[50px] px-6 text-[17px] gap-2.5"
+      : "min-h-[44px] px-5 text-[15px] gap-2"; // iOS 27: 50pt Large, 46pt Glass, 44pt Regular
 
   const shapeClass = capsule ? "rounded-full" : "rounded-[14px]";
 
@@ -106,7 +108,7 @@ export function SegmentedControl<T extends string = string>({
     };
   }, [measure]);
 
-  const heightClass = size === "sm" ? "h-[32px] text-[13px]" : "h-[38px] text-[14px]";
+  const heightClass = size === "sm" ? "h-[28px] text-[13px]" : "h-[36px] text-[14px]";
 
   return (
     <div
@@ -117,10 +119,12 @@ export function SegmentedControl<T extends string = string>({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-[3px] bottom-[3px] left-0 rounded-full bg-[var(--as-bg-grouped-elevated)] shadow-[0_1px_4px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)]"
+        className="pointer-events-none absolute top-[3px] bottom-[3px] left-0 rounded-full"
         style={{
           width: pill.width,
           transform: `translateX(${pill.left}px)`,
+          background: glass ? "var(--as-glass-active-pill)" : "var(--as-knob-idle-bg)",
+          boxShadow: glass ? "none" : "var(--as-knob-idle-shadow)",
           transition: ready
             ? "transform 240ms var(--as-ease-fluid), width 240ms var(--as-ease-fluid)"
             : "none",
@@ -271,30 +275,69 @@ export interface FloatingGlassToolbarProps {
     primary?: boolean;
     onClick?: () => void;
   }>;
+  onClose?: () => void;
 }
 
-export function FloatingGlassToolbar({ actions }: FloatingGlassToolbarProps) {
+export function FloatingGlassToolbar({ actions, onClose }: FloatingGlassToolbarProps) {
+  return (
+    <div className="inline-flex items-center gap-2.5">
+      <div
+        role="toolbar"
+        aria-label="Floating Liquid Glass actions"
+        className="as-liquid-glass inline-flex h-[44px] items-center gap-1 rounded-full p-1"
+      >
+        {actions.map((act) => (
+          <button
+            key={act.id}
+            type="button"
+            onClick={act.onClick}
+            aria-label={act.label}
+            title={act.label}
+            className={`as-pressable inline-flex h-[36px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ${
+              act.primary
+                ? "as-stained-glass"
+                : "text-[var(--as-label-glass-primary)] hover:bg-[var(--as-glass-active-pill)]"
+            }`}
+          >
+            <AppleIcon name={act.icon} size={16} />
+            <span>{act.label}</span>
+          </button>
+        ))}
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="as-liquid-glass as-pressable flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full text-[var(--as-label-glass-primary)]"
+        >
+          <AppleIcon name="xmark" size={14} weight="semibold" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export interface EditMenuProps {
+  actions: Array<{ id: string; label: string; onClick?: () => void }>;
+}
+
+export function EditMenu({ actions }: EditMenuProps) {
   return (
     <div
-      role="toolbar"
-      aria-label="Floating Liquid Glass actions"
-      className="as-liquid-glass inline-flex items-center gap-1 rounded-full p-1.5"
+      role="menu"
+      aria-label="Edit Menu"
+      className="as-liquid-glass-thick inline-flex h-[40px] items-center divide-x divide-[var(--as-separator)] overflow-hidden rounded-full px-1"
     >
       {actions.map((act) => (
         <button
           key={act.id}
           type="button"
+          role="menuitem"
           onClick={act.onClick}
-          aria-label={act.label}
-          title={act.label}
-          className={`as-pressable inline-flex h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ${
-            act.primary
-              ? "as-stained-glass"
-              : "text-[var(--as-label-primary)] hover:bg-[var(--as-fill-tertiary)]"
-          }`}
+          className="as-pressable h-full cursor-pointer px-3.5 text-[13px] font-medium text-[var(--as-label-glass-primary)] hover:bg-[var(--as-glass-active-pill)]"
         >
-          <AppleIcon name={act.icon} size={16} />
-          <span>{act.label}</span>
+          {act.label}
         </button>
       ))}
     </div>
