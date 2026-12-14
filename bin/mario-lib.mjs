@@ -827,10 +827,10 @@ async function cmdCopy(positionals, flags) {
   const exportMatch = src.match(/export default ([A-Za-z0-9_$]+);\s*$/);
   if (exportMatch) {
     const ident = exportMatch[1];
-    src = src.replace(
-      /export default ([A-Za-z0-9_$]+);\s*$/,
-      `export const ${exportName} = ${ident};\nexport default ${exportName};\n`
-    );
+    const exportLine = isTs
+      ? `export const ${exportName}: React.ComponentType<any> = ${ident} as any;\nexport default ${exportName};\n`
+      : `export const ${exportName} = ${ident};\nexport default ${exportName};\n`;
+    src = src.replace(/export default ([A-Za-z0-9_$]+);\s*$/, exportLine);
   }
 
   const header = [];
