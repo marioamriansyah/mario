@@ -19,5 +19,5 @@
     "ui",
     "motion"
   ],
-  "icon": "./assets/logo.svg"
+  "icon": "./.claude-plugin/icon.png"
 }
