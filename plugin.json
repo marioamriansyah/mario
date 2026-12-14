@@ -1,0 +1,18 @@
+{
+  "name": "mario",
+  "displayName": "Mario",
+  "version": "1.0.0",
+  "description": "Opinionated design-engineering skills powered by the Mario Component Library — 403 interactive React/WebGL/Canvas/SVG/CSS components, 144 multi-layer gradient icons, and 116 circular dot micro-widgets.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Mario",
+    "url": "https://github.com/marioamriansyah"
+  },
+  "homepage": "https://github.com/marioamriansyah/mario",
+  "repository": "https://github.com/marioamriansyah/mario",
+  "suggestedPrompts": [
+    "Rework tampilan halaman ini memakai komponen pilihan dari Mario Component Library",
+    "Buatkan 3 versi prototype hero interaktif dengan Mario switcher supaya saya bisa bandingkan live",
+    "Audit dan review komponen WebGL/Canvas di projek ini dengan standar Mario"
+  ]
+}

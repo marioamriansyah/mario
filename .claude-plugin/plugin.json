@@ -1,0 +1,23 @@
+{
+  "name": "mario",
+  "description": "Opinionated design-engineering skills powered by the Mario Component Library — 403 interactive React/WebGL/Canvas/SVG/CSS components, 144 multi-layer gradient icons, and 116 circular dot micro-widgets.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Mario",
+    "url": "https://github.com/marioamriansyah"
+  },
+  "homepage": "https://github.com/marioamriansyah/mario",
+  "repository": "https://github.com/marioamriansyah/mario",
+  "license": "MIT",
+  "keywords": [
+    "mario",
+    "design-engineering",
+    "component-library",
+    "webgl",
+    "canvas",
+    "svg",
+    "ui",
+    "motion"
+  ],
+  "icon": "./assets/logo.svg"
+}

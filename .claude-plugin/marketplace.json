@@ -1,0 +1,15 @@
+{
+  "name": "mario-skills",
+  "description": "Mario's design-engineering skills powered by the Mario Component Library.",
+  "owner": {
+    "name": "Mario",
+    "url": "https://github.com/marioamriansyah"
+  },
+  "plugins": [
+    {
+      "name": "mario",
+      "source": "./",
+      "description": "Opinionated design-engineering skills powered by the Mario Component Library — 403 interactive React/WebGL/Canvas/SVG/CSS components, 144 multi-layer gradient icons, and 116 circular dot micro-widgets."
+    }
+  ]
+}
