@@ -318,25 +318,31 @@ function scopeSvgIdsWithUseId(jsxSvg) {
   return out;
 }
 
+function oneLine(s) {
+  return String(s || "").replace(/\s*\r?\n\s*/g, " ").trim();
+}
+
 function buildMarioHeader(entry) {
   const lines = [
-    `// Mario Component Library — ${entry.name} (${entry.slug}) | ${entry.tech || "React"}`,
-    `// ${entry.blurb || ""}`,
-    `// Usage: ${entry.usage || `<${entry.exportName} />`}`,
+    `// Mario Component Library — ${oneLine(entry.name)} (${entry.slug}) | ${entry.tech || "React"}`,
+    `// ${oneLine(entry.blurb)}`,
+    `// Usage: ${oneLine(entry.usage || `<${entry.exportName} />`)}`,
   ];
   if (entry.props?.length) {
     lines.push("//");
     lines.push("// Props:");
     for (const p of entry.props) {
-      const def = p.default != null ? ` = ${p.default}` : "";
-      lines.push(`//   ${p.name}${p.optional ? "?" : ""}: ${p.type}${def}`);
-      if (p.doc) lines.push(`//     ${p.doc}`);
+      const def = p.default != null ? ` = ${oneLine(p.default)}` : "";
+      lines.push(`//   ${p.name}${p.optional ? "?" : ""}: ${oneLine(p.type)}${def}`);
+      if (p.doc) lines.push(`//     ${oneLine(p.doc)}`);
     }
   }
   return lines.join("\n");
 }
 
 function stripLeadingComments(src) {
+  const idx = src.indexOf('import * as React from "react";');
+  if (idx !== -1) return src.slice(idx);
   const lines = src.split(/\r?\n/);
   let i = 0;
   while (i < lines.length && (lines[i].trim() === "" || lines[i].trim().startsWith("//"))) {
