@@ -312,7 +312,7 @@ export function LargeTitleNavPreview({
     <div className="as-material-card relative h-[280px] w-full overflow-hidden rounded-[24px]">
       {/* Translucent scroll-edge compact bar */}
       <div
-        className={`sticky top-0 z-20 flex h-[46px] items-center justify-between px-4 transition-all duration-200 ${
+        className={`sticky top-0 z-20 flex h-[46px] items-center justify-between px-4 transition-[background-color,box-shadow] duration-200 ${
           scrolled ? "as-liquid-glass" : "bg-transparent"
         }`}
       >

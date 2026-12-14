@@ -46,17 +46,16 @@ export function AppleSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <style>{`@keyframes asSheetUp { from { opacity: 0; transform: translateY(28%); } to { opacity: 1; transform: translateY(0); } }`}</style>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         style={{
           transform: dragY !== 0 ? `translateY(${dragY}px)` : undefined,
-          transition: dragging ? "none" : "transform 340ms var(--as-ease-fluid)",
-          animation: dragY === 0 && !dragging ? "asSheetUp 360ms var(--as-ease-fluid) both" : undefined,
+          transition: dragging ? "none" : "transform 320ms var(--as-ease-fluid)",
+          animation: dragY === 0 && !dragging ? "as-sheet-up 340ms var(--as-ease-fluid) both" : undefined,
         }}
-        className="as-liquid-glass-thick w-full max-w-lg overflow-hidden rounded-t-[30px] sm:rounded-[30px]"
+        className="as-liquid-glass-thick w-full max-w-lg overflow-hidden rounded-t-[26px] sm:rounded-[26px]"
       >
         {/* Grabber handle (1:1 pointer tracking + rubber-band upward + velocity dismiss) */}
         <div
@@ -81,7 +80,7 @@ export function AppleSheet({
             const velocity = delta / dt; // px/ms
             dragStart.current = null;
             setDragging(false);
-            if (delta > 110 || velocity > 0.55) {
+            if (delta > 110 || velocity > 0.25) {
               onClose();
             } else {
               setDragY(0);
@@ -157,13 +156,12 @@ export function AppleAlert({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <style>{`@keyframes asAlertIn { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: scale(1); } }`}</style>
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="as-alert-title"
-        style={{ animation: "asAlertIn 200ms var(--as-ease-out) both" }}
-        className="as-liquid-glass-thick w-[280px] overflow-hidden rounded-[22px] text-center"
+        style={{ animation: "as-alert-in 190ms var(--as-ease-out) both" }}
+        className="as-liquid-glass-thick w-[280px] overflow-hidden rounded-[20px] text-center"
       >
         <div className="px-5 pt-5 pb-4">
           <h3 id="as-alert-title" className="as-headline text-[var(--as-label-primary)]">
@@ -242,10 +240,9 @@ export function ApplePopover({
       <div onClick={() => setOpen((v) => !v)}>{trigger}</div>
       {open && (
         <div
-          style={{ animation: "asPopIn 175ms var(--as-ease-out) both" }}
-          className={`as-liquid-glass-thick absolute z-40 mt-2.5 w-64 rounded-[20px] p-4 ${posClass}`}
+          style={{ animation: "as-menu-in 175ms var(--as-ease-out) both" }}
+          className={`as-liquid-glass-thick absolute z-40 mt-2.5 w-64 rounded-[18px] p-4 ${posClass}`}
         >
-          <style>{`@keyframes asPopIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }`}</style>
           {children}
         </div>
       )}

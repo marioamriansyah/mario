@@ -209,7 +209,7 @@ export function AppleTextField({
         </label>
       )}
       <div
-        className={`flex h-[44px] items-center rounded-[12px] bg-[var(--as-fill-quaternary)] px-3.5 ring-1 transition-all ${
+        className={`flex h-[44px] items-center rounded-[12px] bg-[var(--as-fill-quaternary)] px-3.5 ring-1 transition-[box-shadow,border-color] duration-150 ${
           errorText
             ? "ring-[var(--as-red)]"
             : "ring-[var(--as-separator)] focus-within:ring-2 focus-within:ring-[var(--as-tint)]"

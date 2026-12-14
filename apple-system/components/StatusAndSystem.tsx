@@ -61,7 +61,9 @@ export function DynamicIsland({
       >
         {mode === "minimal" && (
           <div className="flex h-full items-center justify-between">
-            <span className="h-5 w-5 rounded-[6px] bg-gradient-to-br from-pink-500 to-indigo-500" />
+            <span className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#2c2c2e] ring-1 ring-white/15">
+              <span className="h-2 w-2 rounded-full bg-[#ff453a]" />
+            </span>
             <WaveformBars playing={playing} />
           </div>
         )}
@@ -69,7 +71,9 @@ export function DynamicIsland({
         {mode === "compact" && (
           <div className="flex h-full items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="h-5 w-5 shrink-0 rounded-[6px] bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-500" />
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-[#2c2c2e] ring-1 ring-white/15">
+                <span className="h-2 w-2 rounded-full bg-[#ff453a]" />
+              </span>
               <span className="truncate text-[12px] font-medium text-white/90">
                 {trackTitle}
               </span>
@@ -88,8 +92,12 @@ export function DynamicIsland({
                 type="button"
                 onClick={cycle}
                 aria-label="Collapse island"
-                className="h-12 w-12 shrink-0 cursor-pointer rounded-[12px] bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-500 shadow-md"
-              />
+                className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-[#1c1c1e] ring-1 ring-white/15"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#ff453a]" />
+                </span>
+              </button>
               <div className="min-w-0 flex-1" onClick={cycle}>
                 <div className="truncate text-[14px] font-semibold text-white">
                   {trackTitle}
@@ -103,7 +111,7 @@ export function DynamicIsland({
             <div className="space-y-1">
               <div className="h-[5px] w-full overflow-hidden rounded-full bg-white/18">
                 <div
-                  className="h-full rounded-full bg-white transition-all duration-300"
+                  className="h-full rounded-full bg-white transition-[width] duration-300"
                   style={{ width: `${(elapsed / duration) * 100}%` }}
                 />
               </div>
@@ -156,7 +164,7 @@ function WaveformBars({ playing }: { playing: boolean }) {
       {[0.45, 0.95, 0.65, 0.85].map((h, i) => (
         <span
           key={i}
-          className="w-[2.5px] rounded-full bg-pink-400 transition-all duration-300"
+          className="w-[2.5px] rounded-full bg-white/85 transition-[height] duration-300"
           style={{
             height: playing ? `${Math.round(h * 15)}px` : "4px",
           }}
@@ -517,19 +525,19 @@ export function IconComposerPreview({
 }) {
   const shellStyle: Record<IconAppearance, string> = {
     default:
-      "bg-gradient-to-b from-[#3694ff] to-[#0066dc] text-white shadow-[0_14px_30px_rgba(0,113,227,0.34),0_1.5px_0_rgba(255,255,255,0.45)_inset]",
+      "bg-[var(--as-tint)] text-white shadow-[0_10px_24px_rgba(0,0,0,0.16),0_1px_0_rgba(255,255,255,0.38)_inset]",
     dark:
-      "bg-gradient-to-b from-[#242429] to-[#121215] text-[var(--as-tint)] shadow-[0_14px_30px_rgba(0,0,0,0.48),0_1px_0_rgba(255,255,255,0.16)_inset]",
+      "bg-[#1d1d1f] text-[var(--as-tint)] ring-1 ring-white/12 shadow-[0_10px_24px_rgba(0,0,0,0.36)]",
     clear:
       "as-liquid-glass text-[var(--as-label-primary)]",
     tinted:
-      "bg-gradient-to-b from-[#1e1e22] to-[#111114] text-[var(--as-tint)] ring-1 ring-[var(--as-tint)]/35 shadow-[0_14px_30px_rgba(0,0,0,0.4)]",
+      "bg-[var(--as-bg-secondary)] text-[var(--as-tint)] ring-1 ring-[var(--as-tint)]/40",
   };
 
   return (
     <div className="inline-flex flex-col items-center gap-2">
       <div
-        className={`relative flex h-[84px] w-[84px] items-center justify-center rounded-[21px] transition-all duration-300 ${shellStyle[appearance]}`}
+        className={`relative flex h-[84px] w-[84px] items-center justify-center rounded-[21px] transition-[background-color,box-shadow,color] duration-200 ${shellStyle[appearance]}`}
       >
         {/* Inner specular layer (Icon Composer multi-layer depth) */}
         <span

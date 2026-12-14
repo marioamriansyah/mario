@@ -36,13 +36,13 @@ export function AppleButton({
   const shapeClass = capsule ? "rounded-full" : "rounded-[14px]";
 
   const variantClass: Record<AppleButtonVariant, string> = {
-    filled: "bg-[var(--as-tint)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:brightness-105",
-    tinted: "bg-[var(--as-tint-soft)] text-[var(--as-tint)] hover:brightness-95",
+    filled: "as-hover-bright bg-[var(--as-tint)] text-white",
+    tinted: "bg-[var(--as-tint-soft)] text-[var(--as-tint)]",
     gray: "bg-[var(--as-fill-tertiary)] text-[var(--as-label-primary)] hover:bg-[var(--as-fill-secondary)]",
     plain: "bg-transparent text-[var(--as-tint)] hover:bg-[var(--as-fill-quaternary)]",
     glass: "as-liquid-glass text-[var(--as-label-primary)]",
-    stainedGlass: "as-stained-glass font-semibold",
-    destructive: "bg-[color-mix(in_srgb,var(--as-red)_14%,transparent)] text-[var(--as-red)] hover:bg-[color-mix(in_srgb,var(--as-red)_20%,transparent)]",
+    stainedGlass: "as-hover-bright as-stained-glass font-semibold",
+    destructive: "bg-[color-mix(in_srgb,var(--as-red)_12%,transparent)] text-[var(--as-red)] hover:bg-[color-mix(in_srgb,var(--as-red)_18%,transparent)]",
   };
 
   return (
@@ -213,13 +213,12 @@ export function PullDownMenu({
           role="menu"
           style={{
             transformOrigin: align === "right" ? "top right" : "top left",
-            animation: "asMenuIn 180ms var(--as-ease-out) both",
+            animation: "as-menu-in 180ms var(--as-ease-out) both",
           }}
-          className={`as-liquid-glass-thick absolute z-40 mt-2 w-56 overflow-hidden rounded-[18px] py-1.5 ${
+          className={`as-liquid-glass-thick absolute z-40 mt-2 w-56 overflow-hidden rounded-[16px] py-1.5 ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
-          <style>{`@keyframes asMenuIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }`}</style>
           {items.map((item) => (
             <React.Fragment key={item.id}>
               {item.separatorBefore && (

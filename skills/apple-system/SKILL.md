@@ -51,10 +51,11 @@ Follow these 7 rules on every screen built with **Apple System**. Violating any 
 - **Never stack glass-on-glass.** Putting a Liquid Glass card inside a Liquid Glass panel turns blurry and muddy. Inside a glass toolbar or popover, controls use subtle semantic fills (`--as-fill-tertiary`) or tint highlights — not a second backdrop filter.
 - **Content lives on calm grouped surfaces.** Reading views, tables, forms, and settings rows belong on `--as-bg-primary` / `--as-bg-grouped` with `<InsetGroupedList>` (`--as-bg-grouped-elevated`). Deference lets content own the contrast budget.
 
-### 2. Semantic System Colors & Vibrancy (Never Hardcode Hex Grays)
-- Always wire `data-theme="light"` or `data-theme="dark"` and `data-tint="<blue|indigo|purple|pink|red|orange|yellow|green|teal|cyan>"` on the root container (or `<html>`).
-- Use `--as-label-primary` through `--as-label-quaternary` for hierarchy, `--as-fill-primary` through `--as-fill-quaternary` for interactive controls, and `--as-separator` for `0.5px` hairline dividers.
-- Choose **one** primary `--as-tint` per app so interactive affordances look immediately tappable against quiet neutral surfaces.
+### 2. Pure Neutral Canvases & Semantic System Colors (NEVER Blue-Purple AI Gradients)
+- **Never paint page backgrounds or generic card containers with decorative blue-purple/indigo-pink radial gradients.** Apple Developer (`developer.apple.com`) and the HIG site strictly use pure neutral surface stepping:
+  - **Light:** `#ffffff` canvas, `#f5f5f7` secondary/stage surfaces, `#ffffff` elevated cards with `1px solid rgba(0,0,0,0.08)` hairlines, `#1d1d1f` primary ink, `#515154` secondary ink, `#0071e3` button fill / `#0066cc` links.
+  - **Dark:** `#000000` canvas, `#111111` / `#161617` secondary surfaces, `#1d1d1f` elevated cards with `1px solid rgba(255,255,255,0.11)` hairlines and **no heavy drop shadows**, `#f5f5f7` primary ink, `#a1a1a6` secondary ink, `#0a84ff` button fill / `#2997ff` links.
+- Wire `data-apple-theme="light"` or `data-apple-theme="dark"` on `<html>`, choose **one** `--as-tint`, and gate hover effects behind `@media (hover: hover) and (pointer: fine)` with explicit transition properties (never `transition: all`).
 
 ### 3. SF Dynamic Type & Optical Tracking
 - Apply the Dynamic Type scale classes so optical letter-spacing tightens at display sizes and opens at caption sizes:
