@@ -135,6 +135,18 @@ async function fetchRemoteResource(source, apiPath, cacheRelPath, noCache = fals
     process.exit(1);
   }
 
+  if (res.status === 429) {
+    const info = await res.json().catch(() => ({}));
+    console.error(`Error 429: ${info.error || "Weekly component limit reached."}`);
+    if (info.unlockedSlugs?.length) {
+      console.error(`Unlocked this week (${info.week || ""}): ${info.unlockedSlugs.join(", ")}`);
+    }
+    if (info.resetsAt) {
+      console.error(`Quota resets at: ${info.resetsAt}`);
+    }
+    process.exit(1);
+  }
+
   if (!res.ok) {
     console.error(`Error ${res.status} fetching ${apiPath}`);
     process.exit(1);
@@ -530,6 +542,15 @@ function renderIconSvg(icon, opts = {}) {
 // Auth & cache commands
 // ---------------------------------------------------------------------------
 
+function formatQuotaLine(quota) {
+  if (!quota) return "";
+  if (quota.weeklyLimit === null) {
+    return `Quota: unlimited (${quota.used} used in ${quota.week})`;
+  }
+  const unlocked = quota.unlockedSlugs?.length ? ` [${quota.unlockedSlugs.join(", ")}]` : "";
+  return `Quota: ${quota.used}/${quota.weeklyLimit} components used in ${quota.week} (${quota.remaining} remaining, resets ${quota.resetsAt})${unlocked}`;
+}
+
 async function cmdLogin(flags) {
   const url = String(flags.url || process.env.MARIO_REGISTRY_URL || "").replace(/\/+$/, "");
   const apiKey = String(flags.key || process.env.MARIO_API_KEY || "").trim();
@@ -555,6 +576,7 @@ async function cmdLogin(flags) {
   });
   console.log(`Logged in to Mario Registry (${url})`);
   console.log(`Key ID: ${data.id} | Label: ${data.label}`);
+  if (data.quota) console.log(formatQuotaLine(data.quota));
   console.log(`Saved credentials to ${CONFIG_FILE}`);
 }
 
@@ -588,6 +610,7 @@ async function cmdWhoami(flags) {
   }
   console.log(`Mode: remote (${remote.url})`);
   console.log(`Key ID: ${data.id} | Label: ${data.label}`);
+  if (data.quota) console.log(formatQuotaLine(data.quota));
 }
 
 function cmdCacheClear() {
@@ -740,13 +763,15 @@ async function cmdInfo(positionals, flags) {
     console.error(`Component "${slug}" not found. Try: node mario-lib.mjs search ${slug}`);
     process.exit(1);
   }
-  const [meta, comp] = await Promise.all([
-    loadComponentMeta(source, slug, noCache),
-    loadComponentSource(source, slug, noCache),
-  ]);
+  // Fetch metadata only (never downloads component source in remote mode, so `info` stays free)
+  const meta = await loadComponentMeta(source, slug, noCache);
+  const compPath =
+    source.mode === "local"
+      ? path.join(source.localRoot, slug, `${slug}.component.js`)
+      : `${source.url}/v1/components/${slug}`;
 
   if (flags.json) {
-    console.log(JSON.stringify({ ...entry, compPath: comp.filePath, meta }, null, 2));
+    console.log(JSON.stringify({ ...entry, compPath, meta }, null, 2));
     return;
   }
 
@@ -758,7 +783,7 @@ async function cmdInfo(positionals, flags) {
   console.log(`- **Colors:** ${(entry.colors || []).join(", ") || "-"}`);
   console.log(`- **Blurb:** ${entry.blurb}`);
   console.log(`- **Usage:** \`${entry.usage}\``);
-  console.log(`- **Source file:** \`${comp.filePath}\` (${meta ? `${meta.componentBytes} bytes, selfContained=${meta.selfContained}` : `${comp.text.length} bytes`})`);
+  console.log(`- **Source:** \`${compPath}\` (${meta ? `${meta.componentBytes} bytes, selfContained=${meta.selfContained}` : "remote"})`);
   if (meta?.freeIdentifiers?.length) {
     console.log(`- **Browser globals used:** ${meta.freeIdentifiers.join(", ")}`);
   }
