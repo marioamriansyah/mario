@@ -7,9 +7,8 @@
  * Local lookup order:
  *   1. $MARIO_LIBRARY_PATH
  *   2. <mario-root>/library
- *   3. D:\Code Project\M Library\mario-library
+ *   3. D:\Code Project\M Library\M-studios-library
  *   4. D:\Code Project\M Library\library
- *   5. D:\Code Project\M Library\M-studios-library
  *
  * Remote registry config:
  *   - Env: MARIO_REGISTRY_URL + MARIO_API_KEY
@@ -53,9 +52,8 @@ function resolveLocalLibRoot() {
   const candidates = [
     process.env.MARIO_LIBRARY_PATH,
     path.resolve(__dirname, "..", "library"),
-    "D:\\Code Project\\M Library\\mario-library",
-    "D:\\Code Project\\M Library\\library",
     "D:\\Code Project\\M Library\\M-studios-library",
+    "D:\\Code Project\\M Library\\library",
   ].filter(Boolean);
 
   for (const dir of candidates) {
